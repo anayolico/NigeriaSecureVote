@@ -1,0 +1,47 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Voter {
+  id            String    @id @default(uuid())
+  nin           String?   @unique
+  fullName      String
+  dob           String?
+  gender        String?
+  photoUrl      String?
+  voterCardNo   String?   @unique
+  phoneNumber   String?   @unique
+  email         String?   @unique
+  state         String    @default("Rivers")
+  isApproved    Boolean   @default(false)
+  hasVoted      Boolean   @default(false)
+  token         String?   @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  vote          Vote?
+}
+
+model Candidate {
+  id          String   @id @default(uuid())
+  name        String
+  party       String   @unique
+  logoUrl     String?
+  voteCount   Int      @default(0)
+  votes       Vote[]
+}
+
+model Vote {
+  id          String    @id @default(uuid())
+  voterId     String    @unique // Enforces strict 1 voter = 1 vote rule
+  candidateId String
+  state       String    @default("Rivers")
+  votedAt     DateTime  @default(now())
+
+  voter       Voter     @relation(fields: [voterId], references: [id])
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+}

@@ -1,0 +1,22 @@
+{
+  "short_name": "SecureVote",
+  "name": "Nigeria SecureVote Voter Portal",
+  "description": "INEC Central Digital E-Voting Ingestion Portal 2026",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#020617",
+  "theme_color": "#047857",
+  "display": "standalone",
+  "orientation": "portrait"
+}

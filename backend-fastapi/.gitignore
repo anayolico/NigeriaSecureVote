@@ -1,0 +1,10 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Python Cache & Virtual Envs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
