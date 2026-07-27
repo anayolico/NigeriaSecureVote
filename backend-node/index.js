@@ -14,6 +14,19 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
+// HTTP Request Logging Middleware for Live Terminal Monitoring
+app.use((req, res, next) => {
+  const start = Date.now();
+  const timeStr = new Date().toLocaleTimeString();
+  
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[HTTP ${req.method}] ${req.originalUrl || req.url} -> Status ${res.statusCode} (${duration}ms) [${timeStr}]`);
+  });
+  
+  next();
+});
+
 // 1. Health Check Endpoints (/health, /api/health, /healthz)
 const healthHandler = async (req, res) => {
   try {
