@@ -2,14 +2,25 @@ import asyncio
 import json
 import sqlite3
 import os
+import time
+from datetime import datetime
 from typing import List
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = FastAPI(title="Nigeria SecureVote Real-Time Engine")
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    time_str = datetime.now().strftime("%I:%M:%S %p")
+    response = await call_next(request)
+    process_time = round((time.time() - start_time) * 1000, 2)
+    print(f"[HTTP {request.method}] {request.url.path} -> Status {response.status_code} ({process_time}ms) [{time_str}]")
+    return response
 
 cors_origins_env = os.getenv("CORS_ORIGINS", "*")
 allowed_origins = [o.strip() for o in cors_origins_env.split(",")] if cors_origins_env != "*" else ["*"]
@@ -237,6 +248,30 @@ async def startup_event():
         conn.close()
     except Exception as e:
         print(f"[Database Connection ERROR] Failed to connect to database: {e}")
+
+@app.get("/health")
+@app.get("/healthz")
+@app.get("/api/health")
+def health_check():
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1")
+        conn.close()
+        return {
+            "status": "ok",
+            "db": "connected",
+            "service": "Nigeria SecureVote FastAPI Live WebSocket Engine",
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "db": "disconnected",
+            "error": str(e),
+            "service": "Nigeria SecureVote FastAPI Live WebSocket Engine",
+            "timestamp": datetime.now().isoformat()
+        }
 
 @app.get("/")
 def read_root():
