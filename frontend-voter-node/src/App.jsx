@@ -5,18 +5,51 @@ import VoterIdCard from './components/VoterIdCard';
 import VoterLookupModal from './components/VoterLookupModal';
 import VotingBallot from './components/VotingBallot';
 import { ShieldCheck, CheckCircle2, RefreshCw, Sun, Moon, ExternalLink, Copy, Check, Smartphone, Download } from 'lucide-react';
-import { DASHBOARD_URL } from './config';
+import { DASHBOARD_URL, API_BASE_URL } from './config';
 
+const MOCK_VOTER = {
+  id: 'voter-demo-001',
+  nin: '10293847561',
+  fullName: 'Chidubem Alexander Okonkwo',
+  dob: '1998-05-22',
+  gender: 'Male',
+  state: 'Lagos',
+  photoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
+  voterCardNo: 'VIN-784920',
+  token: 'SEC-K3PV-5S7Z-K9ZU-0IXG',
+  isApproved: true,
+  hasVoted: false
+};
+
+const MOCK_RECEIPT = {
+  voteId: 'SEC-VOTE-98472-89231',
+  candidate: 'NDC (National Democratic Congress)',
+  votedAt: new Date().toISOString()
+};
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
   const [voter, setVoter] = useState(MOCK_VOTER);
   const [token, setToken] = useState('SEC-K3PV-5S7Z-K9ZU-0IXG');
   const [voteReceipt, setVoteReceipt] = useState(MOCK_RECEIPT);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [isSunlightMode, setIsSunlightMode] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const [offlineVotesCount, setOfflineVotesCount] = useState(0);
+
+  const navigateTo = (path) => {
+    window.history.pushState({}, '', path);
+    setCurrentPath(path);
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Register PWA Service Worker & Handle Install Prompt
   useEffect(() => {
