@@ -14,12 +14,33 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Health Check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'Nigeria SecureVote Node Ingestion Engine', timestamp: new Date() });
-});
+// 1. Health Check Endpoints (/health, /api/health, /healthz)
+const healthHandler = async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      status: 'ok',
+      db: 'connected',
+      service: 'Nigeria SecureVote Node Ingestion Engine',
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      db: 'disconnected',
+      error: error.message,
+      service: 'Nigeria SecureVote Node Ingestion Engine',
+      timestamp: new Date().toISOString()
+    });
+  }
+};
 
-// 1. GET /api/candidates & State-Filtered Election Audit Metrics
+app.get('/health', healthHandler);
+app.get('/healthz', healthHandler);
+app.get('/api/health', healthHandler);
+
+// 2. GET /api/candidates & State-Filtered Election Audit Metrics
 app.get('/api/candidates', async (req, res) => {
   try {
     const { state } = req.query;
@@ -97,7 +118,7 @@ app.get('/api/candidates', async (req, res) => {
   }
 });
 
-// 2. POST /api/voter/fetch-nin (Simulated NIMC Central Database Auto-Fetch)
+// 3. POST /api/voter/fetch-nin (Simulated NIMC Central Database Auto-Fetch)
 app.post('/api/voter/fetch-nin', async (req, res) => {
   try {
     const { nin } = req.body;
@@ -257,7 +278,7 @@ app.post('/api/voter/fetch-nin', async (req, res) => {
   }
 });
 
-// 3. POST /api/voter/register
+// 4. POST /api/voter/register
 app.post('/api/voter/register', async (req, res) => {
   try {
     const { nin, fullName, dob, gender, state, photoUrl, email, phoneNumber } = req.body;
@@ -318,7 +339,7 @@ app.post('/api/voter/register', async (req, res) => {
   }
 });
 
-// 4. POST /api/voter/lookup (Handshake by NIN, VIN, or Phone)
+// 5. POST /api/voter/lookup (Handshake by NIN, VIN, or Phone)
 app.post('/api/voter/lookup', async (req, res) => {
   try {
     const { identifier } = req.body;
@@ -351,7 +372,7 @@ app.post('/api/voter/lookup', async (req, res) => {
   }
 });
 
-// 5. POST /api/voter/approve
+// 6. POST /api/voter/approve
 app.post('/api/voter/approve', async (req, res) => {
   try {
     const { voterId, nin } = req.body;
@@ -387,7 +408,7 @@ app.post('/api/voter/approve', async (req, res) => {
   }
 });
 
-// 4. POST /api/voter/vote (Atomic Transaction)
+// 7. POST /api/voter/vote (Atomic Transaction)
 app.post('/api/voter/vote', async (req, res) => {
   try {
     const { voterId, candidateId } = req.body;
@@ -465,7 +486,7 @@ app.post('/api/voter/vote', async (req, res) => {
       return res.status(403).json({ error: 'Voter is not yet approved by INEC verification.' });
     }
     if (error.message === 'VOTER_NOT_FOUND') {
-      return res.status(44).json({ error: 'Voter ID not registered.' });
+      return res.status(404).json({ error: 'Voter ID not registered.' });
     }
     if (error.message === 'CANDIDATE_NOT_FOUND') {
       return res.status(404).json({ error: 'Candidate not found.' });
