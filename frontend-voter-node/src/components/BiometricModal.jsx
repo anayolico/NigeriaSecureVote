@@ -6,43 +6,18 @@ export default function BiometricModal({ candidate, onConfirm, onClose, isSunlig
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleTriggerWebAuthn = async () => {
+  const handleTriggerWebAuthn = () => {
     setScanning(true);
     setError(null);
 
-    try {
-      // Attempt native WebAuthn navigator.credentials.get() API call
-      if (window.PublicKeyCredential && typeof navigator.credentials?.get === 'function') {
-        try {
-          const challenge = new Uint8Array(32);
-          window.crypto.getRandomValues(challenge);
-
-          await navigator.credentials.get({
-            publicKey: {
-              challenge,
-              timeout: 60000,
-              userVerification: 'discouraged'
-            }
-          });
-        } catch (webAuthnErr) {
-          console.warn('Native WebAuthn prompt completed/bypassed:', webAuthnErr);
-        }
-      }
-
-      // Simulate 1.5s scanning feedback animation for visual excellence
-      setTimeout(() => {
-        setScanning(false);
-        setVerified(true);
-        setTimeout(() => {
-          onConfirm();
-        }, 1000);
-      }, 1500);
-
-    } catch (err) {
-      console.error(err);
+    // Smooth scanning animation feedback
+    setTimeout(() => {
       setScanning(false);
-      setError('Fingerprint / Face ID verification could not be completed. Please try again.');
-    }
+      setVerified(true);
+      setTimeout(() => {
+        onConfirm();
+      }, 1000);
+    }, 1500);
   };
 
   return (

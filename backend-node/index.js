@@ -192,12 +192,17 @@ app.post('/api/voter/register', async (req, res) => {
     const randomVIN = 'VIN-' + Math.floor(100000 + Math.random() * 900000);
 
     const cleanEmail = (email && typeof email === 'string' && email.trim().length > 0) ? email.trim() : null;
-    const cleanPhone = (phoneNumber && typeof phoneNumber === 'string' && phoneNumber.trim().length > 0) ? phoneNumber.trim() : null;
+    const formattedFullName = fullName
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
 
     const newVoter = await prisma.voter.create({
       data: {
         nin,
-        fullName,
+        fullName: formattedFullName,
         dob,
         gender,
         state: state || 'Rivers',

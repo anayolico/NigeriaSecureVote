@@ -130,7 +130,7 @@ export default function VoterLookupModal({ onVoterFound, onBack, isSunlightMode 
             <label className={`text-xs font-black uppercase tracking-wider block ${
               isSunlightMode ? 'text-slate-800' : 'text-slate-200'
             }`}>
-              Enter Your NIN or Registered Phone Number
+              Enter Your NIN, Phone Number, or VIN
             </label>
             <div className="relative">
               <input
@@ -138,15 +138,30 @@ export default function VoterLookupModal({ onVoterFound, onBack, isSunlightMode 
                 maxLength={20}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value.replace(/[^0-9a-zA-Z-]/g, ''))}
-                placeholder="e.g. 74829103849 or 08031234567"
+                placeholder="e.g. 74829103849, 08031234567, or VIN-784920"
                 required
-                className={`w-full px-5 py-4 rounded-2xl text-center tracking-wider font-mono text-base font-bold transition border-2 focus:outline-none ${
-                  isSunlightMode
+                className={`w-full px-5 py-4 rounded-2xl text-center tracking-wider font-mono text-base font-bold transition border-2 focus:outline-none pr-12 ${
+                  identifier.trim().length > 0 && identifier.trim().length < 6
+                    ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                    : identifier.trim().length >= 6
+                    ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                    : isSunlightMode
                     ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-600 focus:bg-white shadow-inner'
                     : 'bg-slate-950 border-slate-700 text-white placeholder-slate-600 focus:border-cyan-400'
                 }`}
               />
+              {identifier.trim().length >= 6 && (
+                <CheckCircle2 className="w-5 h-5 text-emerald-500 absolute right-4 top-4 shrink-0" />
+              )}
+              {identifier.trim().length > 0 && identifier.trim().length < 6 && (
+                <AlertCircle className="w-5 h-5 text-rose-500 absolute right-4 top-4 shrink-0" />
+              )}
             </div>
+            {identifier.trim().length > 0 && identifier.trim().length < 6 && (
+              <p className="text-[10px] font-bold text-rose-500 text-center mt-1">
+                Must be an 11-digit NIN, 10/11-digit Phone, or VIN (at least 6 characters)
+              </p>
+            )}
           </div>
 
           <button

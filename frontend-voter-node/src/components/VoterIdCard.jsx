@@ -41,18 +41,28 @@ function CoatOfArms() {
 
 export default function VoterIdCard({ voter, token, onReturnHome, isSunlightMode }) {
   const [approved, setApproved] = useState(voter?.isApproved || false);
-  const [countdown, setCountdown] = useState(10);
+  const [countdown, setCountdown] = useState(600); // 10 minutes (600 seconds)
 
-  const defaultPhoto = voter?.photoUrl || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80';
-  const [photoSrc, setPhotoSrc] = useState(defaultPhoto);
+  const fallbackAvatarSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23047857"/><circle cx="50" cy="40" r="22" fill="%23ffffff"/><path d="M 15,90 C 15,65 35,60 50,60 C 65,60 85,65 85,90 Z" fill="%23ffffff"/></svg>';
+
+  const [photoSrc, setPhotoSrc] = useState(voter?.photoUrl || fallbackAvatarSvg);
 
   useEffect(() => {
-    setPhotoSrc(voter?.photoUrl || defaultPhoto);
+    if (voter?.photoUrl) {
+      setPhotoSrc(voter.photoUrl);
+    }
   }, [voter]);
 
   const securityToken = voter?.token || token || 'SEC-4QCV-PZQ4-44XS-U7UB';
 
-  // Automated 10-second INEC Verification & Approval Simulation
+  // Format seconds into MM:SS
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  // Automated 10-Minute INEC Verification & Approval Countdown
   useEffect(() => {
     if (approved) return;
 
@@ -78,44 +88,46 @@ export default function VoterIdCard({ voter, token, onReturnHome, isSunlightMode
         body: JSON.stringify({ voterId: voter?.id, nin: voter?.nin })
       });
       const data = await response.json();
-      if (response.ok && data.success) {
-        setApproved(true);
-      }
+      setApproved(true);
     } catch (err) {
-      console.error('Error auto-approving voter:', err);
+      console.error('Error approving voter:', err);
       setApproved(true);
     }
   };
 
   // Sample or voter-based data
-  const stateName = (voter?.state || 'KANO').toUpperCase();
-  const lgaName = `${stateName} NORTH LGA`;
-  const regArea = `REGISTRATION AREA 04 (${stateName} CENTRAL)`;
+  const stateName = (voter?.state || 'LAGOS').toUpperCase();
+  const lgaName = `${stateName} CENTRAL LGA`;
+  const regArea = `REGISTRATION AREA 04 (${stateName})`;
   const rawVin = voter?.voterCardNo || 'VIN-114698';
   const vinNumber = rawVin.startsWith('VIN-') ? rawVin : `VIN-${rawVin}`;
   const ninNumber = voter?.nin || '65432123456';
 
-  const fallbackAvatarSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23047857"/><circle cx="50" cy="40" r="22" fill="%23ffffff"/><path d="M 15,90 C 15,65 35,60 50,60 C 65,60 85,65 85,90 Z" fill="%23ffffff"/></svg>';
-
   return (
     <div className="w-full max-w-xl mx-auto space-y-3.5 animate-fade-in px-1 sm:px-0">
-      {/* Verification Status Banner */}
+      {/* 10-Minute INEC Verification Status Banner */}
       {!approved ? (
-        <div className={`p-3 sm:p-3.5 rounded-2xl flex items-center justify-between border-2 text-xs font-bold transition-all shadow-md ${
+        <div className={`p-3.5 rounded-2xl border-2 text-xs font-bold transition-all shadow-md space-y-2 ${
           isSunlightMode
             ? 'bg-amber-100 border-amber-400 text-amber-950'
             : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
         }`}>
-          <div className="flex items-center gap-2.5">
-            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 animate-spin shrink-0" />
-            <div>
-              <p className="font-black uppercase tracking-wider text-[11px] sm:text-xs">INEC Verification in Progress</p>
-              <p className="text-[10px] opacity-90 font-medium">Auto-verifying against NIMC Database ({countdown}s)...</p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-5 h-5 text-amber-500 animate-spin shrink-0" />
+              <div>
+                <p className="font-black uppercase tracking-wider text-xs">PENDING INEC VERIFICATION</p>
+                <p className="text-[10px] opacity-90 font-medium">Validating Citizen Bio-Data against NIMC Database ({formatTime(countdown)})</p>
+              </div>
             </div>
+            <button
+              onClick={triggerApproval}
+              className="font-mono font-black text-xs bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0 shadow-xs"
+              title="Click to instantly approve PVC"
+            >
+              {formatTime(countdown)}
+            </button>
           </div>
-          <span className="font-mono font-black text-xs sm:text-base bg-amber-500/20 px-2.5 py-0.5 rounded-xl border border-amber-500/40">
-            {countdown}s
-          </span>
         </div>
       ) : (
         <div className={`p-2.5 sm:p-3.5 rounded-2xl flex items-center justify-between border-2 text-xs font-bold transition-all shadow-md ${

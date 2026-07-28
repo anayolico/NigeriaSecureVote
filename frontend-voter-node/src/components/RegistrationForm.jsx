@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   ShieldCheck, AlertCircle, ArrowLeft, ArrowRight, Loader2, Phone, 
-  User, Calendar, MapPin, Upload, Camera, CheckCircle2, UserCheck, Sparkles, Building2
+  User, Calendar, MapPin, Camera, CheckCircle2, UserCheck, Sparkles, Building2, Check, X
 } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 
@@ -38,6 +38,25 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // --- Real-time Validation Rules ---
+  const isFirstNameValid = firstName.trim().length >= 2 && /^[a-zA-Z\s'-]+$/.test(firstName.trim());
+  const isFirstNameInvalid = firstName.length > 0 && !isFirstNameValid;
+
+  const isLastNameValid = lastName.trim().length >= 2 && /^[a-zA-Z\s'-]+$/.test(lastName.trim());
+  const isLastNameInvalid = lastName.length > 0 && !isLastNameValid;
+
+  const isAddressValid = address.trim().length >= 5;
+  const isAddressInvalid = address.length > 0 && !isAddressValid;
+
+  const isLgaValid = lga.trim().length >= 3;
+  const isLgaInvalid = lga.length > 0 && !isLgaValid;
+
+  const isNinValid = nin.trim().length === 11 && /^\d+$/.test(nin.trim());
+  const isNinInvalid = nin.length > 0 && (!/^\d+$/.test(nin.trim()) || nin.trim().length !== 11);
+
+  const isPhoneValid = /^\d{10,11}$/.test(phoneNumber.trim());
+  const isPhoneInvalid = phoneNumber.length > 0 && !isPhoneValid;
+
   // Handle Image File Upload (Gallery / Camera)
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
@@ -62,12 +81,12 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
     e.preventDefault();
     setError(null);
 
-    if (!firstName.trim()) {
-      setError('Please enter your First Name.');
+    if (!isFirstNameValid) {
+      setError('First Name must contain only letters and be at least 2 characters long.');
       return;
     }
-    if (!lastName.trim()) {
-      setError('Please enter your Last Name / Surname.');
+    if (!isLastNameValid) {
+      setError('Surname / Last Name must contain only letters and be at least 2 characters long.');
       return;
     }
     if (!dob) {
@@ -83,16 +102,16 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
     e.preventDefault();
     setError(null);
 
-    if (!address.trim()) {
-      setError('Please enter your Residential Address.');
+    if (!isAddressValid) {
+      setError('Please enter a valid residential address (at least 5 characters).');
       return;
     }
     if (!state) {
       setError('Please select your State of Origin.');
       return;
     }
-    if (!lga.trim()) {
-      setError('Please enter your Local Government Area (LGA).');
+    if (!isLgaValid) {
+      setError('Please enter your Local Government Area (LGA, at least 3 characters).');
       return;
     }
 
@@ -107,22 +126,23 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
     const cleanNin = nin.trim();
     const cleanPhone = phoneNumber.trim();
 
-    if (!cleanNin || cleanNin.length !== 11 || !/^\d+$/.test(cleanNin)) {
+    if (!isNinValid) {
       setError('Please enter a valid 11-digit National Identification Number (NIN).');
       return;
     }
 
-    if (!cleanPhone || !/^\d{10,11}$/.test(cleanPhone)) {
+    if (!isPhoneValid) {
       setError('Please enter a valid 10 or 11-digit phone number (e.g. 08031234567).');
       return;
     }
 
-    const defaultPhoto = gender === 'Female'
-      ? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80'
-      : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80';
+    if (!photoUrl) {
+      setError('Passport photograph is mandatory. Please tap the upload box to select your passport photo from your phone gallery or camera.');
+      return;
+    }
 
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
-    const finalPhoto = photoUrl || defaultPhoto;
+    const finalPhoto = photoUrl;
 
     setSubmitting(true);
 
@@ -236,6 +256,7 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* First Name Input */}
             <div>
               <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
                 isSunlightMode ? 'text-slate-800' : 'text-slate-200'
@@ -249,15 +270,29 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="e.g. Chidubem"
                   required
-                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
-                    isSunlightMode
+                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
+                    isFirstNameInvalid
+                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      : isFirstNameValid
+                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                      : isSunlightMode
                       ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
                       : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
+                {isFirstNameValid && (
+                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                )}
+                {isFirstNameInvalid && (
+                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                )}
               </div>
+              {isFirstNameInvalid && (
+                <p className="text-[10px] font-bold text-rose-500 mt-1">Must contain letters only (at least 2 chars)</p>
+              )}
             </div>
 
+            {/* Surname / Last Name Input */}
             <div>
               <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
                 isSunlightMode ? 'text-slate-800' : 'text-slate-200'
@@ -271,13 +306,26 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="e.g. Okonkwo"
                   required
-                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
-                    isSunlightMode
+                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
+                    isLastNameInvalid
+                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      : isLastNameValid
+                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                      : isSunlightMode
                       ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
                       : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
+                {isLastNameValid && (
+                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                )}
+                {isLastNameInvalid && (
+                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                )}
               </div>
+              {isLastNameInvalid && (
+                <p className="text-[10px] font-bold text-rose-500 mt-1">Must contain letters only (at least 2 chars)</p>
+              )}
             </div>
           </div>
 
@@ -293,8 +341,8 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                 onChange={(e) => setGender(e.target.value)}
                 className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
                   isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                    ? 'bg-slate-50 border-emerald-500 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-emerald-500/60 text-white focus:border-emerald-400'
                 }`}
               >
                 <option value="Male">Male</option>
@@ -315,8 +363,8 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                 required
                 className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
                   isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                    ? 'bg-slate-50 border-emerald-500 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-emerald-500/60 text-white focus:border-emerald-400'
                 }`}
               />
             </div>
@@ -324,7 +372,8 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
 
           <button
             type="submit"
-            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer mt-4"
+            disabled={!isFirstNameValid || !isLastNameValid}
+            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer disabled:opacity-50 mt-4"
           >
             <span>Proceed to Location (Step 2)</span>
             <ArrowRight className="w-4 h-4" />
@@ -350,18 +399,33 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
             }`}>
               Residential Address
             </label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="e.g. 14 Ahmadu Bello Way, Victoria Island"
-              required
-              className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
-                isSunlightMode
-                  ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                  : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
-              }`}
-            />
+            <div className="relative">
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="e.g. 14 Ahmadu Bello Way, Victoria Island"
+                required
+                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
+                  isAddressInvalid
+                    ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                    : isAddressValid
+                    ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                    : isSunlightMode
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                }`}
+              />
+              {isAddressValid && (
+                <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+              )}
+              {isAddressInvalid && (
+                <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+              )}
+            </div>
+            {isAddressInvalid && (
+              <p className="text-[10px] font-bold text-rose-500 mt-1">Address must be at least 5 characters long</p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -376,8 +440,8 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                 onChange={(e) => setState(e.target.value)}
                 className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
                   isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                    ? 'bg-slate-50 border-emerald-500 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-emerald-500/60 text-white focus:border-emerald-400'
                 }`}
               >
                 {NIGERIAN_STATES.map((s) => (
@@ -392,24 +456,40 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
               }`}>
                 Local Government (LGA)
               </label>
-              <input
-                type="text"
-                value={lga}
-                onChange={(e) => setLga(e.target.value)}
-                placeholder="e.g. Eti-Osa LGA"
-                required
-                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
-                  isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={lga}
+                  onChange={(e) => setLga(e.target.value)}
+                  placeholder="e.g. Eti-Osa LGA"
+                  required
+                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
+                    isLgaInvalid
+                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      : isLgaValid
+                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                      : isSunlightMode
+                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                  }`}
+                />
+                {isLgaValid && (
+                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                )}
+                {isLgaInvalid && (
+                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                )}
+              </div>
+              {isLgaInvalid && (
+                <p className="text-[10px] font-bold text-rose-500 mt-1">LGA must be at least 3 characters long</p>
+              )}
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer mt-4"
+            disabled={!isAddressValid || !isLgaValid}
+            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer disabled:opacity-50 mt-4"
           >
             <span>Proceed to NIN & Photo (Step 3)</span>
             <ArrowRight className="w-4 h-4" />
@@ -439,7 +519,9 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
 
             <div className="flex items-center gap-4">
               <label className={`flex-1 border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
-                isSunlightMode
+                photoPreview
+                  ? 'bg-emerald-500/10 border-emerald-500 text-emerald-800 dark:text-emerald-300'
+                  : isSunlightMode
                   ? 'bg-slate-50 border-slate-300 hover:border-emerald-600 hover:bg-emerald-50/40 text-slate-700'
                   : 'bg-slate-950/80 border-slate-700 hover:border-emerald-500 hover:bg-slate-900 text-slate-300'
               }`}>
@@ -476,51 +558,84 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* NIN Input */}
             <div>
               <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
                 isSunlightMode ? 'text-slate-800' : 'text-slate-200'
               }`}>
                 11-Digit NIN
               </label>
-              <input
-                type="text"
-                maxLength={11}
-                value={nin}
-                onChange={(e) => setNin(e.target.value.replace(/\D/g, ''))}
-                placeholder="e.g. 74829103849"
-                required
-                className={`w-full px-4 py-3 rounded-xl text-center tracking-widest font-mono text-base font-bold border-2 focus:outline-none transition ${
-                  isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  maxLength={11}
+                  value={nin}
+                  onChange={(e) => setNin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="e.g. 74829103849"
+                  required
+                  className={`w-full px-4 py-3 rounded-xl text-center tracking-widest font-mono text-base font-bold border-2 transition focus:outline-none pr-10 ${
+                    isNinInvalid
+                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      : isNinValid
+                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                      : isSunlightMode
+                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                  }`}
+                />
+                {isNinValid && (
+                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                )}
+                {isNinInvalid && (
+                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                )}
+              </div>
+              {isNinInvalid && (
+                <p className="text-[10px] font-bold text-rose-500 mt-1">NIN must be exactly 11 numeric digits</p>
+              )}
             </div>
 
+            {/* Phone Input */}
             <div>
               <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
                 isSunlightMode ? 'text-slate-800' : 'text-slate-200'
               }`}>
                 Phone Number
               </label>
-              <input
-                type="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
-                placeholder="e.g. 08031234567"
-                required
-                className={`w-full px-4 py-3 rounded-xl text-center tracking-wider font-mono text-sm font-bold border-2 focus:outline-none transition ${
-                  isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
-                }`}
-              />
+              <div className="relative">
+                <input
+                  type="tel"
+                  maxLength={11}
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                  placeholder="e.g. 08031234567"
+                  required
+                  className={`w-full px-4 py-3 rounded-xl text-center tracking-wider font-mono text-sm font-bold border-2 transition focus:outline-none pr-10 ${
+                    isPhoneInvalid
+                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      : isPhoneValid
+                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                      : isSunlightMode
+                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                  }`}
+                />
+                {isPhoneValid && (
+                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                )}
+                {isPhoneInvalid && (
+                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                )}
+              </div>
+              {isPhoneInvalid && (
+                <p className="text-[10px] font-bold text-rose-500 mt-1">Phone number must be 10 or 11 digits</p>
+              )}
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={submitting || nin.length !== 11}
+            disabled={submitting || !isNinValid || !isPhoneValid}
             className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 disabled:opacity-50 cursor-pointer mt-4"
           >
             {submitting ? (
