@@ -66,31 +66,33 @@ export default function TickerFeed({ receipts = [], isSunlightMode }) {
         {filteredReceipts.map((r, idx) => (
           <div
             key={r.id || idx}
-            className={`p-2.5 px-3.5 rounded-xl border-2 transition duration-200 flex items-center justify-between gap-2.5 text-xs shadow-xs ${
+            className={`p-2 px-3 rounded-xl border-2 transition duration-200 flex items-center justify-between gap-2.5 text-xs shadow-xs ${
               isSunlightMode
                 ? 'bg-slate-50 border-slate-200 hover:border-emerald-500 text-slate-900'
                 : 'bg-slate-950/90 border-slate-800 hover:border-emerald-500/40 text-white'
             }`}
           >
-            <div className={`flex items-center gap-2 text-xs font-bold truncate ${
-              isSunlightMode ? 'text-slate-800' : 'text-slate-200'
-            }`}>
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span className="truncate">{r.state || 'Rivers'}</span>
-              <span>•</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-black shrink-0">{r.party || 'APC'}</span>
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <img
+                src={r.photoUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80'}
+                alt={r.fullName || 'Voter'}
+                className="w-7 h-7 rounded-full object-cover border-2 border-emerald-500 shrink-0 shadow-xs"
+              />
+              <div className={`flex items-center gap-1.5 text-[11px] font-bold min-w-0 truncate ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                <span className="font-black truncate max-w-[100px] sm:max-w-[130px]">{r.fullName || 'Verified Citizen'}</span>
+                <span className="text-slate-400 font-normal">•</span>
+                <span className="truncate text-slate-600 dark:text-slate-400 font-semibold">{r.state || 'Lagos'}</span>
+                <span className="text-slate-400 font-normal">•</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-black shrink-0">{r.party || 'APC'}</span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-block px-2 py-0.5 bg-emerald-600 text-white rounded text-[9.5px] font-black uppercase tracking-wider shadow-2xs">
+            <div className="shrink-0">
+              <span className="inline-block px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-black uppercase tracking-wider shadow-xs">
                 VERIFIED
               </span>
-              <div className={`flex items-center gap-1 text-[9.5px] font-bold ${
-                isSunlightMode ? 'text-slate-500' : 'text-slate-400'
-              }`}>
-                <Clock className="w-3 h-3 text-emerald-500" />
-                <span>Just now</span>
-              </div>
             </div>
           </div>
         ))}

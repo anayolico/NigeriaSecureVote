@@ -80,10 +80,21 @@ export default function VotingBallot({ voter, onVoteSuccess, onBack, isSunlightM
         const queue = JSON.parse(localStorage.getItem('offline_vote_queue') || '[]');
         queue.push({
           voterId: voter.id,
+          nin: voter.nin,
           candidateId: selectedCandidate.id,
           timestamp: new Date().toISOString()
         });
         localStorage.setItem('offline_vote_queue', JSON.stringify(queue));
+
+        // Immediately update voter's hasVoted status in local cached_voters
+        const cached = JSON.parse(localStorage.getItem('cached_voters') || '[]');
+        const updatedCache = cached.map(v => {
+          if ((voter.nin && v.nin === voter.nin) || (voter.id && v.id === voter.id)) {
+            return { ...v, hasVoted: true };
+          }
+          return v;
+        });
+        localStorage.setItem('cached_voters', JSON.stringify(updatedCache));
       } catch (storageErr) {
         console.error('Storage error:', storageErr);
       }

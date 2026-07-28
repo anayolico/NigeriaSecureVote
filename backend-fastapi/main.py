@@ -143,34 +143,38 @@ def fetch_live_election_data(state: str = None):
         try:
             if is_state_filtered:
                 cursor.execute('''
-                    SELECT "Vote".id, "Vote".state, "Vote"."votedAt", "Candidate".party 
+                    SELECT "Vote".id, "Vote".state, "Vote"."votedAt", "Candidate".party, "Voter"."fullName", "Voter"."photoUrl"
                     FROM "Vote" 
                     JOIN "Candidate" ON "Vote"."candidateId" = "Candidate".id 
+                    LEFT JOIN "Voter" ON "Vote"."voterId" = "Voter".id
                     WHERE "Vote".state = %s
                     ORDER BY "Vote"."votedAt" DESC LIMIT 10
                 ''', (state,))
             else:
                 cursor.execute('''
-                    SELECT "Vote".id, "Vote".state, "Vote"."votedAt", "Candidate".party 
+                    SELECT "Vote".id, "Vote".state, "Vote"."votedAt", "Candidate".party, "Voter"."fullName", "Voter"."photoUrl"
                     FROM "Vote" 
                     JOIN "Candidate" ON "Vote"."candidateId" = "Candidate".id 
+                    LEFT JOIN "Voter" ON "Vote"."voterId" = "Voter".id
                     ORDER BY "Vote"."votedAt" DESC LIMIT 10
                 ''')
         except Exception:
             conn.rollback()
             if is_state_filtered:
                 cursor.execute("""
-                    SELECT Vote.id, Vote.state, Vote.votedAt, Candidate.party 
+                    SELECT Vote.id, Vote.state, Vote.votedAt, Candidate.party, Voter.fullName, Voter.photoUrl 
                     FROM Vote 
                     JOIN Candidate ON Vote.candidateId = Candidate.id 
+                    LEFT JOIN Voter ON Vote.voterId = Voter.id
                     WHERE Vote.state = ?
                     ORDER BY Vote.votedAt DESC LIMIT 10
                 """, (state,))
             else:
                 cursor.execute("""
-                    SELECT Vote.id, Vote.state, Vote.votedAt, Candidate.party 
+                    SELECT Vote.id, Vote.state, Vote.votedAt, Candidate.party, Voter.fullName, Voter.photoUrl 
                     FROM Vote 
                     JOIN Candidate ON Vote.candidateId = Candidate.id 
+                    LEFT JOIN Voter ON Vote.voterId = Voter.id
                     ORDER BY Vote.votedAt DESC LIMIT 10
                 """)
 
@@ -178,11 +182,13 @@ def fetch_live_election_data(state: str = None):
         
         receipts = []
         for r in recent_votes:
-            vid, r_state, voted_at, party = r
+            vid, r_state, voted_at, party, full_name, photo_url = r
             receipts.append({
                 "id": str(vid)[:8],
-                "state": r_state or "Rivers",
+                "fullName": full_name or "Verified Citizen",
+                "state": r_state or "Lagos",
                 "party": party.split()[0] if party else "PARTY",
+                "photoUrl": photo_url or "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80",
                 "time": str(voted_at)
             })
 

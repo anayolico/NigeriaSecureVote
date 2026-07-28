@@ -20,6 +20,10 @@ export default function VoterLookupModal({ onVoterFound, onBack, isSunlightMode 
     }
 
     setLoading(true);
+
+    let foundVoter = null;
+    let fetchError = null;
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/voter/lookup`, {
         method: 'POST',
@@ -28,17 +32,46 @@ export default function VoterLookupModal({ onVoterFound, onBack, isSunlightMode 
       });
 
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'No registered Voter Card was found matching your details. Please check and try again.');
+      if (response.ok && data.voter) {
+        foundVoter = data.voter;
+      } else {
+        fetchError = data.error;
       }
-
-      setVoter(data.voter);
     } catch (err) {
-      console.error(err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      console.warn('[Offline Mode Warning] Network lookup failed, checking local offline voter cache:', err.message);
+    }
+
+    // Fallback to local offline cached_voters if server is offline
+    if (!foundVoter) {
+      try {
+        const cached = JSON.parse(localStorage.getItem('cached_voters') || '[]');
+        const matched = cached.find(v =>
+          (v.nin && v.nin === cleanInput) ||
+          (v.voterCardNo && v.voterCardNo === cleanInput) ||
+          (v.phoneNumber && v.phoneNumber === cleanInput)
+        );
+
+        if (matched) {
+          foundVoter = { ...matched };
+
+          // Cross-reference offline_vote_queue to check if an offline vote is pending for this voter
+          const queue = JSON.parse(localStorage.getItem('offline_vote_queue') || '[]');
+          const pendingVote = queue.find(item => item.nin === matched.nin || item.voterId === matched.id);
+          if (pendingVote) {
+            foundVoter.hasVoted = true;
+          }
+        }
+      } catch (cacheErr) {
+        console.error('Error querying local cached voters:', cacheErr);
+      }
+    }
+
+    setLoading(false);
+
+    if (foundVoter) {
+      setVoter(foundVoter);
+    } else {
+      setError(fetchError || 'No registered Voter Card was found matching your details. Please check and try again.');
     }
   };
 

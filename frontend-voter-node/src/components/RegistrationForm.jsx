@@ -1,76 +1,128 @@
 import React, { useState } from 'react';
-import { Search, ShieldCheck, CheckCircle2, AlertCircle, ArrowLeft, Loader2, Mail, Phone, User, Calendar, MapPin, Sparkles, UserCheck } from 'lucide-react';
+import { 
+  ShieldCheck, AlertCircle, ArrowLeft, ArrowRight, Loader2, Phone, 
+  User, Calendar, MapPin, Upload, Camera, CheckCircle2, UserCheck, Sparkles, Building2
+} from 'lucide-react';
 import { API_BASE_URL } from '../config';
 
+const NIGERIAN_STATES = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 
+  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT Abuja', 'Gombe', 
+  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 
+  'Taraba', 'Yobe', 'Zamfara'
+];
+
 export default function RegistrationForm({ onRegistered, onBack, isSunlightMode }) {
+  // Step State (1, 2, or 3)
+  const [step, setStep] = useState(1);
+
+  // Stage 1: Personal Bio Data
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [gender, setGender] = useState('Male');
+  const [dob, setDob] = useState('1998-05-22');
+
+  // Stage 2: Residential & Location Details
+  const [address, setAddress] = useState('');
+  const [state, setState] = useState('Lagos');
+  const [lga, setLga] = useState('');
+
+  // Stage 3: Identity & Passport Upload
   const [nin, setNin] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [nimcData, setNimcData] = useState(null);
-  const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoPreview, setPhotoPreview] = useState(null);
+
+  // UI State
+  const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Step 1: Fetch credentials from NIMC Database API
-  const handleFetchNIN = async (e) => {
+  // Handle Image File Upload (Gallery / Camera)
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Selected image is too large. Please upload a photo under 5MB.');
+      return;
+    }
+
+    setError(null);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPhotoUrl(reader.result);
+      setPhotoPreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Step 1 Validation -> Proceed to Step 2
+  const handleStep1Next = (e) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!firstName.trim()) {
+      setError('Please enter your First Name.');
+      return;
+    }
+    if (!lastName.trim()) {
+      setError('Please enter your Last Name / Surname.');
+      return;
+    }
+    if (!dob) {
+      setError('Please select your Date of Birth.');
+      return;
+    }
+
+    setStep(2);
+  };
+
+  // Step 2 Validation -> Proceed to Step 3
+  const handleStep2Next = (e) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!address.trim()) {
+      setError('Please enter your Residential Address.');
+      return;
+    }
+    if (!state) {
+      setError('Please select your State of Origin.');
+      return;
+    }
+    if (!lga.trim()) {
+      setError('Please enter your Local Government Area (LGA).');
+      return;
+    }
+
+    setStep(3);
+  };
+
+  // Final Registration Submission (Step 3)
+  const handleFinalSubmit = async (e) => {
     e.preventDefault();
     setError(null);
 
     const cleanNin = nin.trim();
+    const cleanPhone = phoneNumber.trim();
+
     if (!cleanNin || cleanNin.length !== 11 || !/^\d+$/.test(cleanNin)) {
       setError('Please enter a valid 11-digit National Identification Number (NIN).');
       return;
     }
 
-    setLoading(true);
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/voter/fetch-nin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nin: cleanNin })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Unable to retrieve records for this NIN. Please check the number and try again.');
-      }
-
-      setNimcData(data.nimcData);
-    } catch (err) {
-      console.error(err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Step 2: Confirm profile & Register
-  const handleConfirmAndRegister = async (e) => {
-    e.preventDefault();
-    if (!nimcData) return;
-
-    setError(null);
-
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phoneNumber.trim();
-
-    // 1. Email format validation
-    if (trimmedEmail) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(trimmedEmail)) {
-        setError('Please enter a valid email address format (e.g. voter@example.com).');
-        return;
-      }
+    if (!cleanPhone || !/^\d{10,11}$/.test(cleanPhone)) {
+      setError('Please enter a valid 10 or 11-digit phone number (e.g. 08031234567).');
+      return;
     }
 
-    // 2. Phone number format validation (must be 10 or 11 digits)
-    if (trimmedPhone) {
-      if (!/^\d{10,11}$/.test(trimmedPhone)) {
-        setError('Please enter a valid 10 or 11-digit phone number containing only numbers (e.g. 08031234567).');
-        return;
-      }
-    }
+    const defaultPhoto = gender === 'Female'
+      ? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80'
+      : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80';
+
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+    const finalPhoto = photoUrl || defaultPhoto;
 
     setSubmitting(true);
 
@@ -79,14 +131,13 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          nin: nimcData.nin,
-          fullName: nimcData.fullName,
-          dob: nimcData.dob,
-          gender: nimcData.gender,
-          state: nimcData.state,
-          photoUrl: nimcData.photoUrl,
-          email: trimmedEmail || undefined,
-          phoneNumber: trimmedPhone || undefined
+          nin: cleanNin,
+          fullName,
+          dob,
+          gender,
+          state: `${state} (${lga.trim()})`,
+          photoUrl: finalPhoto,
+          phoneNumber: cleanPhone
         })
       });
 
@@ -94,6 +145,15 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
 
       if (!response.ok) {
         throw new Error(data.error || 'Voter card registration could not be completed. Please try again.');
+      }
+
+      // Save newly registered voter to local offline cached_voters list
+      try {
+        const cached = JSON.parse(localStorage.getItem('cached_voters') || '[]');
+        const updatedCache = [data.voter, ...cached.filter(v => v.nin !== data.voter.nin)];
+        localStorage.setItem('cached_voters', JSON.stringify(updatedCache));
+      } catch (cacheErr) {
+        console.error('Error caching registered voter locally:', cacheErr);
       }
 
       onRegistered(data.voter, data.token);
@@ -106,34 +166,50 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
   };
 
   return (
-    <div className={`w-full max-w-xl mx-auto rounded-3xl p-6 md:p-10 transition-all duration-300 border-2 shadow-2xl space-y-6 ${
+    <div className={`w-full max-w-xl mx-auto rounded-3xl p-6 md:p-9 transition-all duration-300 border-2 shadow-2xl space-y-6 ${
       isSunlightMode
         ? 'bg-white border-emerald-600 shadow-2xl text-slate-900'
         : 'vivid-card-dark border-emerald-500/30 bg-slate-900/90 text-white'
     }`}>
-      {/* Top Header Navigation & Stepper */}
+      {/* Top Header & Navigation */}
       <div className={`flex items-center justify-between gap-2 border-b pb-4 ${
         isSunlightMode ? 'border-slate-200' : 'border-slate-800'
       }`}>
         <button
-          onClick={onBack}
-          className={`flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-extrabold transition cursor-pointer px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl shrink-0 ${
+          type="button"
+          onClick={step > 1 ? () => { setError(null); setStep(step - 1); } : onBack}
+          className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold transition cursor-pointer px-3 py-1.5 rounded-xl shrink-0 ${
             isSunlightMode
               ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900'
               : 'text-slate-300 bg-slate-800/80 hover:bg-slate-800 hover:text-white'
           }`}
         >
           <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>Back to Main</span>
+          <span>{step > 1 ? 'Previous Step' : 'Back to Portal'}</span>
         </button>
 
-        <div className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-black px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full border shrink-0 ${
+        <div className={`flex items-center gap-1.5 text-[11px] sm:text-xs font-black px-3.5 py-1.5 rounded-full border shrink-0 ${
           isSunlightMode
             ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
             : 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300'
         }`}>
-          <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
-          <span>{!nimcData ? 'Step 1: Enter NIN' : 'Step 2: Confirm Profile'}</span>
+          <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+          <span>Step {step} of 3</span>
+        </div>
+      </div>
+
+      {/* Visual Stepper Progress Bar */}
+      <div className="space-y-2">
+        <div className="flex justify-between text-[11px] font-black uppercase tracking-wider text-slate-500">
+          <span className={step >= 1 ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : ''}>1. Bio Data</span>
+          <span className={step >= 2 ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : ''}>2. Location</span>
+          <span className={step >= 3 ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : ''}>3. NIN & Photo</span>
+        </div>
+        <div className={`w-full h-2 rounded-full overflow-hidden ${isSunlightMode ? 'bg-slate-200' : 'bg-slate-800'}`}>
+          <div
+            className="h-full bg-gradient-to-r from-emerald-600 to-teal-500 transition-all duration-300"
+            style={{ width: `${(step / 3) * 100}%` }}
+          />
         </div>
       </div>
 
@@ -141,29 +217,271 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
         <div className="p-3.5 sm:p-4 bg-rose-500/10 border-2 border-rose-500/40 rounded-2xl flex items-start gap-2.5 text-rose-600 text-xs animate-shake">
           <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-rose-500 mt-0.5" />
           <div>
-            <p className="font-extrabold text-rose-600 text-xs">Verification Alert</p>
+            <p className="font-extrabold text-rose-600 text-xs">Validation Notice</p>
             <p className="mt-0.5 font-medium text-[11px] sm:text-xs">{error}</p>
           </div>
         </div>
       )}
 
-      {/* STEP 1: Enter NIN Form */}
-      {!nimcData ? (
-        <form onSubmit={handleFetchNIN} className="space-y-6">
+      {/* STEP 1: Personal Bio Data */}
+      {step === 1 && (
+        <form onSubmit={handleStep1Next} className="space-y-5 animate-fade-in">
           <div className="text-center space-y-1">
-            <h2 className={`text-xl sm:text-2xl md:text-3xl font-black ${isSunlightMode ? 'text-slate-900' : 'text-white'}`}>
-              Enter Your 11-Digit NIN
+            <h2 className={`text-xl sm:text-2xl font-black ${isSunlightMode ? 'text-slate-900' : 'text-white'}`}>
+              Personal Bio-Data
             </h2>
+            <p className={`text-xs font-medium ${isSunlightMode ? 'text-slate-600' : 'text-slate-400'}`}>
+              Enter your official citizen names and personal identification details.
+            </p>
           </div>
 
-          <div className="space-y-2">
-            <label className={`text-xs font-black uppercase tracking-wider block ${
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                First Name
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="e.g. Chidubem"
+                  required
+                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                    isSunlightMode
+                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                Surname / Last Name
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="e.g. Okonkwo"
+                  required
+                  className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                    isSunlightMode
+                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                  }`}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                Gender
+              </label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                  isSunlightMode
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                }`}
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                Date of Birth
+              </label>
+              <input
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                required
+                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                  isSunlightMode
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                }`}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer mt-4"
+          >
+            <span>Proceed to Location (Step 2)</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </form>
+      )}
+
+      {/* STEP 2: Residential & Location Details */}
+      {step === 2 && (
+        <form onSubmit={handleStep2Next} className="space-y-5 animate-fade-in">
+          <div className="text-center space-y-1">
+            <h2 className={`text-xl sm:text-2xl font-black ${isSunlightMode ? 'text-slate-900' : 'text-white'}`}>
+              Location & Jurisdiction
+            </h2>
+            <p className={`text-xs font-medium ${isSunlightMode ? 'text-slate-600' : 'text-slate-400'}`}>
+              Enter your residential address and INEC electoral voting catchment area.
+            </p>
+          </div>
+
+          <div>
+            <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
               isSunlightMode ? 'text-slate-800' : 'text-slate-200'
             }`}>
-              National Identification Number (NIN)
+              Residential Address
+            </label>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="e.g. 14 Ahmadu Bello Way, Victoria Island"
+              required
+              className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                isSunlightMode
+                  ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                  : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+              }`}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                State of Origin
+              </label>
+              <select
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                  isSunlightMode
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                }`}
+              >
+                {NIGERIAN_STATES.map((s) => (
+                  <option key={s} value={s}>{s} State</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                Local Government (LGA)
+              </label>
+              <input
+                type="text"
+                value={lga}
+                onChange={(e) => setLga(e.target.value)}
+                placeholder="e.g. Eti-Osa LGA"
+                required
+                className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 focus:outline-none transition ${
+                  isSunlightMode
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                }`}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 cursor-pointer mt-4"
+          >
+            <span>Proceed to NIN & Photo (Step 3)</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </form>
+      )}
+
+      {/* STEP 3: NIN & Passport Photo Upload */}
+      {step === 3 && (
+        <form onSubmit={handleFinalSubmit} className="space-y-5 animate-fade-in">
+          <div className="text-center space-y-1">
+            <h2 className={`text-xl sm:text-2xl font-black ${isSunlightMode ? 'text-slate-900' : 'text-white'}`}>
+              NIN & Passport Photo Upload
+            </h2>
+            <p className={`text-xs font-medium ${isSunlightMode ? 'text-slate-600' : 'text-slate-400'}`}>
+              Provide your 11-digit NIN and upload your official passport photograph.
+            </p>
+          </div>
+
+          {/* Passport Upload Box */}
+          <div>
+            <label className={`text-xs font-black uppercase tracking-wider block mb-2 ${
+              isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+            }`}>
+              Passport Photograph
             </label>
 
-            <div className="relative">
+            <div className="flex items-center gap-4">
+              <label className={`flex-1 border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2 ${
+                isSunlightMode
+                  ? 'bg-slate-50 border-slate-300 hover:border-emerald-600 hover:bg-emerald-50/40 text-slate-700'
+                  : 'bg-slate-950/80 border-slate-700 hover:border-emerald-500 hover:bg-slate-900 text-slate-300'
+              }`}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+                <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                  <Camera className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                    {photoPreview ? 'Change Passport Photo' : 'Click to Upload Passport Photo'}
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-medium">Pick from phone gallery or take photo</p>
+                </div>
+              </label>
+
+              {photoPreview && (
+                <div className="relative shrink-0">
+                  <img
+                    src={photoPreview}
+                    alt="Passport Preview"
+                    className="w-20 h-20 rounded-2xl object-cover border-4 border-emerald-500 shadow-lg"
+                  />
+                  <span className="absolute -top-1 -right-1 bg-emerald-500 text-white rounded-full p-1 shadow-md">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
+                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
+              }`}>
+                11-Digit NIN
+              </label>
               <input
                 type="text"
                 maxLength={11}
@@ -171,158 +489,52 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                 onChange={(e) => setNin(e.target.value.replace(/\D/g, ''))}
                 placeholder="e.g. 74829103849"
                 required
-                className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 rounded-2xl text-center tracking-widest font-mono text-lg sm:text-xl font-bold transition border-2 focus:outline-none ${
+                className={`w-full px-4 py-3 rounded-xl text-center tracking-widest font-mono text-base font-bold border-2 focus:outline-none transition ${
                   isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:bg-white shadow-inner'
-                    : 'bg-slate-950 border-slate-700 text-white placeholder-slate-600 focus:border-emerald-400'
-                }`}
-              />
-            </div>
-
-            <p className={`text-[10px] sm:text-[11px] text-center font-medium ${
-              isSunlightMode ? 'text-slate-500' : 'text-slate-400'
-            }`}>
-              Securely verified against the official National Identity Management Commission (NIMC).
-            </p>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || nin.length !== 11}
-            className="w-full py-3.5 sm:py-4 px-5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 disabled:opacity-50 cursor-pointer"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-white" />
-                <span>Searching Identity Registry...</span>
-              </>
-            ) : (
-              <span>VERIFY NIN & CONTINUE</span>
-            )}
-          </button>
-        </form>
-      ) : (
-        /* STEP 2: NIMC Profile Preview & Confirm */
-        <form onSubmit={handleConfirmAndRegister} className="space-y-5 sm:space-y-6">
-          <div className="text-center space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[11px] sm:text-xs font-black rounded-full border border-emerald-500/30">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span>Identity Record Match Found</span>
-            </div>
-            <h2 className={`text-lg sm:text-xl font-black mt-1.5 ${isSunlightMode ? 'text-slate-900' : 'text-white'}`}>
-              Confirm Your Details
-            </h2>
-            <p className={`text-[11px] sm:text-xs ${isSunlightMode ? 'text-slate-600' : 'text-slate-400'}`}>
-              Please review your official citizen details fetched from the database below.
-            </p>
-          </div>
-
-          {/* NIMC Profile Card Preview */}
-          <div className={`p-4 sm:p-5 rounded-2xl border-2 space-y-3 ${
-            isSunlightMode
-              ? 'bg-slate-50 border-emerald-200 text-slate-900 shadow-sm'
-              : 'bg-slate-950/90 border-slate-800 text-white'
-          }`}>
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <img
-                src={nimcData.photoUrl}
-                alt={nimcData.fullName}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-emerald-500 shadow-lg shrink-0"
-              />
-              <div className="space-y-1 min-w-0 flex-1">
-                <p className="text-base sm:text-lg font-black truncate">{nimcData.fullName}</p>
-                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
-                  <span>NIN: {nimcData.nin}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold pt-1">
-                  <span className={`px-2 py-0.5 rounded-md border ${
-                    isSunlightMode ? 'bg-white border-slate-300 text-slate-700' : 'bg-slate-900 border-slate-700 text-slate-300'
-                  }`}>{nimcData.gender}</span>
-                  <span className={`px-2 py-0.5 rounded-md border ${
-                    isSunlightMode ? 'bg-white border-slate-300 text-slate-700' : 'bg-slate-900 border-slate-700 text-slate-300'
-                  }`}>DOB: {nimcData.dob}</span>
-                  <span className={`px-2 py-0.5 rounded-md border ${
-                    isSunlightMode ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-emerald-950 border-emerald-800 text-emerald-300'
-                  }`}>{nimcData.state} State</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Optional Contact Inputs */}
-          <div className="space-y-3 pt-1">
-            <div>
-              <label className={`text-[11px] sm:text-xs font-bold mb-1 flex items-center gap-1.5 ${
-                isSunlightMode ? 'text-slate-800' : 'text-slate-200'
-              }`}>
-                <Mail className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span>Email Address (For Digital Receipts & Updates)</span>
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. voter@example.com"
-                className={`w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-medium border-2 focus:outline-none transition ${
-                  isSunlightMode
-                    ? 'bg-white border-slate-300 text-slate-900 focus:border-emerald-600'
-                    : 'bg-slate-950 border-slate-800 text-white focus:border-emerald-400'
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                 }`}
               />
             </div>
 
             <div>
-              <label className={`text-[11px] sm:text-xs font-bold mb-1 flex items-center gap-1.5 ${
+              <label className={`text-xs font-black uppercase tracking-wider block mb-1.5 ${
                 isSunlightMode ? 'text-slate-800' : 'text-slate-200'
               }`}>
-                <Phone className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span>Phone Number</span>
+                Phone Number
               </label>
               <input
                 type="tel"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
                 placeholder="e.g. 08031234567"
-                className={`w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-medium border-2 focus:outline-none transition ${
+                required
+                className={`w-full px-4 py-3 rounded-xl text-center tracking-wider font-mono text-sm font-bold border-2 focus:outline-none transition ${
                   isSunlightMode
-                    ? 'bg-white border-slate-300 text-slate-900 focus:border-emerald-600'
-                    : 'bg-slate-950 border-slate-800 text-white focus:border-emerald-400'
+                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
+                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                 }`}
               />
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setNimcData(null)}
-              className={`w-full sm:w-1/3 py-3 sm:py-3.5 px-4 rounded-xl font-extrabold text-xs uppercase tracking-wider transition cursor-pointer ${
-                isSunlightMode
-                  ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-              }`}
-            >
-              Re-enter NIN
-            </button>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full sm:w-2/3 py-3.5 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 disabled:opacity-50 cursor-pointer text-center whitespace-nowrap"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white shrink-0" />
-                  <span>Generating Voter Card...</span>
-                </>
-              ) : (
-                <>
-                  <UserCheck className="w-4 h-4 shrink-0" />
-                  <span>Confirm & Generate Voter Card</span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={submitting || nin.length !== 11}
+            className="w-full py-4 px-5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition duration-200 flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 disabled:opacity-50 cursor-pointer mt-4"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin text-white" />
+                <span>Generating Digital Voter Card...</span>
+              </>
+            ) : (
+              <>
+                <UserCheck className="w-5 h-5 text-amber-300" />
+                <span>GENERATE OFFICIAL DIGITAL VOTER CARD</span>
+              </>
+            )}
+          </button>
         </form>
       )}
     </div>

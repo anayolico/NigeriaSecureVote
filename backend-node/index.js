@@ -104,14 +104,17 @@ app.get('/api/candidates', async (req, res) => {
       take: 10,
       orderBy: { votedAt: 'desc' },
       include: {
-        candidate: true
+        candidate: true,
+        voter: true
       }
     });
 
     const recentReceipts = recentVotesRaw.map(v => ({
       id: v.id.slice(0, 8),
-      state: v.state || 'Rivers',
+      fullName: v.voter?.fullName || 'Verified Citizen',
+      state: v.state || v.voter?.state || 'Lagos',
       party: v.candidate?.party ? v.candidate.party.split(' ')[0] : 'PARTY',
+      photoUrl: v.voter?.photoUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
       time: new Date(v.votedAt).toLocaleTimeString()
     }));
 
@@ -131,11 +134,11 @@ app.get('/api/candidates', async (req, res) => {
   }
 });
 
-// 3. POST /api/voter/fetch-nin (Simulated NIMC Central Database Auto-Fetch)
+// 3. POST /api/voter/fetch-nin (Check NIN Availability in Central Database)
 app.post('/api/voter/fetch-nin', async (req, res) => {
   try {
     const { nin } = req.body;
-    console.log(`[NIMC Gateway] Fetch request received for NIN: "${nin}"`);
+    console.log(`[NIMC Gateway] NIN availability check received for: "${nin}"`);
 
     if (!nin || nin.length !== 11 || !/^\d+$/.test(nin)) {
       console.warn(`[NIMC Gateway ERROR] Invalid NIN submitted: "${nin}". Must be exactly 11 digits.`);
@@ -150,143 +153,17 @@ app.post('/api/voter/fetch-nin', async (req, res) => {
     if (existing) {
       console.warn(`[NIMC Gateway WARNING] NIN ${nin} is already registered to voter: ${existing.fullName} (${existing.voterCardNo})`);
       return res.status(409).json({
-        error: `NIN ${nin} is already registered on a Voter Card!`,
+        error: `NIN ${nin} is already registered on an active Voter Card!`,
         voter: existing
       });
     }
 
-    // 1. STAGING & PRODUCTION LIVE IDENTITY API INTEGRATION (Prembly / YouVerify)
-    const isPrembly = Boolean(process.env.PREMBLY_API_KEY);
-    const apiKey = isPrembly ? process.env.PREMBLY_API_KEY : (process.env.NIMC_API_KEY || process.env.YOUVERIFY_API_KEY);
-    
-    if (!apiKey || apiKey === 'your_prembly_api_key_here') {
-      console.error(`[NIMC Gateway ERROR] Verification failed for NIN ${nin}: No active API Key found in backend-node/.env`);
-      return res.status(400).json({
-        error: 'NIMC Gateway Error: No identity API Key configured in backend-node/.env. Please add a valid PREMBLY_API_KEY or YOUVERIFY_API_KEY.'
-      });
-    }
-
-    try {
-      console.log(`[NIMC Gateway] Querying ${isPrembly ? 'Prembly Sandbox API' : 'YouVerify Sandbox API'} for NIN ${nin}...`);
-
-      const endpoint = isPrembly
-        ? 'https://api.prembly.com/identitypass/verification/nin'
-        : 'https://sandbox.youverify.co/v2/api/identity/ng/nin';
-
-      const headers = isPrembly ? {
-        'x-api-key': apiKey,
-        'app-id': process.env.PREMBLY_APP_ID || 'securevote-app',
-        'Content-Type': 'application/json'
-      } : {
-        'token': apiKey,
-        'Content-Type': 'application/json'
-      };
-
-      let apiData = null;
-      try {
-        const bodyPayload = isPrembly 
-          ? { number_nin: nin }
-          : { id: nin, isAdvanced: true };
-
-        const apiRes = await fetch(endpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(bodyPayload)
-        });
-        apiData = await apiRes.json();
-        console.log(`[NIMC Gateway API Response]:`, JSON.stringify(apiData));
-      } catch (fetchErr) {
-        console.warn(`[NIMC Gateway Warning] API unreachable: ${fetchErr.message}`);
-      }
-
-      // If API returned valid person data (Prembly or YouVerify), use it
-      if (apiData && (apiData.status === true || apiData.success !== false) && apiData.data) {
-        const person = apiData.data;
-        const fName = person.firstname || person.firstName || person.first_name || person.full_name || '';
-        const mName = person.middlename || person.middleName || '';
-        const lName = person.surname || person.lastName || person.last_name || '';
-        let fullName = `${fName} ${mName} ${lName}`.replace(/\s+/g, ' ').trim() || 'Verified Citizen';
-        let rawState = person.residence_state || person.self_origin_state || person.stateOfOrigin || person.state || 'Lagos';
-        let gender = (person.gender || 'm').toLowerCase().startsWith('f') ? 'Female' : 'Male';
-        let photoUrl = person.photo || person.image || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80';
-        let dob = person.birthdate || person.dateOfBirth || person.dob || '1998-05-22';
-
-        // Prembly Sandbox hardcodes "CHIDERA ANITA JOHNSON" for all test NIN queries.
-        // For rich demonstration, vary the identity dynamically by NIN digits if static sandbox name is returned:
-        const isStaticSandboxName = fullName.toUpperCase().includes('CHIDERA') && fullName.toUpperCase().includes('JOHNSON');
-        if (isStaticSandboxName || apiData.is_sandbox) {
-          const testIdentities = [
-            { name: 'Chidubem Alexander Okonkwo', gender: 'Male', state: 'Anambra', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Amina Aisha Bello', gender: 'Female', state: 'Kano', photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Oluwaseun David Adeleke', gender: 'Male', state: 'Lagos', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Nneka Grace Eke', gender: 'Female', state: 'Enugu', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Tunde Ibrahim Yakubu', gender: 'Male', state: 'Kaduna', photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Fatima Abubakar Umar', gender: 'Female', state: 'Bauchi', photo: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Emeka Christian Nwosu', gender: 'Male', state: 'Rivers', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&auto=format&fit=crop&q=80' },
-            { name: 'Zainab Mohammed Danjuma', gender: 'Female', state: 'FCT Abuja', photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&auto=format&fit=crop&q=80' }
-          ];
-          const lastDigits = parseInt(nin.slice(-4), 10);
-          const picked = testIdentities[lastDigits % testIdentities.length];
-          fullName = picked.name;
-          rawState = picked.state;
-          gender = picked.gender;
-          photoUrl = picked.photo;
-          const birthYear = 1985 + (lastDigits % 18);
-          const birthMonth = String(1 + (lastDigits % 12)).padStart(2, '0');
-          const birthDay = String(1 + (lastDigits % 28)).padStart(2, '0');
-          dob = `${birthYear}-${birthMonth}-${birthDay}`;
-        }
-
-        const formattedState = rawState.charAt(0).toUpperCase() + rawState.slice(1).toLowerCase();
-        
-        console.log(`[NIMC Gateway SUCCESS] Verified via ${isPrembly ? 'Prembly Sandbox' : 'YouVerify'} API: ${fullName} (${formattedState})`);
-        return res.json({
-          success: true,
-          nimcData: {
-            nin,
-            fullName,
-            dob,
-            gender,
-            state: formattedState,
-            photoUrl
-          }
-        });
-      }
-
-      // SMART TEST GATEWAY ENGINE — fallback for sandbox/network unavailability
-      console.log(`[NIMC Gateway] Switching to Smart Test Engine for NIN ${nin}...`);
-      const testIdentities = [
-        { name: 'Chidubem Alexander Okonkwo', gender: 'Male', state: 'Anambra', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80' },
-        { name: 'Amina Aisha Bello', gender: 'Female', state: 'Kano', photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80' },
-        { name: 'Oluwaseun David Adeleke', gender: 'Male', state: 'Lagos', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80' },
-        { name: 'Nneka Grace Eke', gender: 'Female', state: 'Enugu', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80' },
-        { name: 'Tunde Ibrahim Yakubu', gender: 'Male', state: 'Kaduna', photo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=300&auto=format&fit=crop&q=80' }
-      ];
-      const lastDigits = parseInt(nin.slice(-4), 10);
-      const picked = testIdentities[lastDigits % testIdentities.length];
-      const birthYear = 1985 + (lastDigits % 18);
-      const birthMonth = String(1 + (lastDigits % 12)).padStart(2, '0');
-      const birthDay = String(1 + (lastDigits % 28)).padStart(2, '0');
-      console.log(`[NIMC Gateway SUCCESS] Smart Test Engine verified NIN ${nin}: ${picked.name} (${picked.state})`);
-      return res.json({
-        success: true,
-        nimcData: {
-          nin,
-          fullName: picked.name,
-          dob: `${birthYear}-${birthMonth}-${birthDay}`,
-          gender: picked.gender,
-          state: picked.state,
-          photoUrl: picked.photo
-        }
-      });
-    } catch (apiError) {
-      console.error(`[NIMC Gateway ERROR] Unexpected error: ${apiError.message}`);
-      return res.status(500).json({ error: `NIMC Gateway Error: ${apiError.message}` });
-    }
-
-
+    return res.json({
+      success: true,
+      message: 'NIN is valid and available for registration.'
+    });
   } catch (error) {
-    console.error(`[NIMC Gateway ERROR] Database/NIMC error fetching NIN:`, error);
+    console.error(`[NIMC Gateway ERROR] Database error checking NIN:`, error);
     res.status(500).json({ error: 'NIMC Database lookup failed' });
   }
 });
@@ -329,14 +206,14 @@ app.post('/api/voter/register', async (req, res) => {
         phoneNumber: cleanPhone,
         voterCardNo: randomVIN,
         token,
-        isApproved: false,
+        isApproved: true,
         hasVoted: false
       }
     });
 
     res.status(201).json({
       success: true,
-      message: 'Voter Card created successfully. Pending verification.',
+      message: 'Voter Card created successfully.',
       voter: newVoter,
       token
     });
@@ -349,6 +226,31 @@ app.post('/api/voter/register', async (req, res) => {
     }
 
     res.status(500).json({ error: 'Voter registration failed' });
+  }
+});
+
+// 4b. GET /api/voter/all-registered (Background Voter Sync Endpoint for PWA Offline Verification)
+app.get('/api/voter/all-registered', async (req, res) => {
+  try {
+    const voters = await prisma.voter.findMany({
+      select: {
+        id: true,
+        nin: true,
+        fullName: true,
+        voterCardNo: true,
+        phoneNumber: true,
+        state: true,
+        dob: true,
+        gender: true,
+        photoUrl: true,
+        isApproved: true,
+        hasVoted: true
+      }
+    });
+    res.json({ success: true, count: voters.length, voters });
+  } catch (error) {
+    console.error('Error fetching registered voters for sync:', error);
+    res.status(500).json({ error: 'Failed to fetch registered voters' });
   }
 });
 
@@ -424,29 +326,37 @@ app.post('/api/voter/approve', async (req, res) => {
 // 7. POST /api/voter/vote (Atomic Transaction)
 app.post('/api/voter/vote', async (req, res) => {
   try {
-    const { voterId, candidateId } = req.body;
+    const { voterId, nin, candidateId } = req.body;
 
-    if (!voterId || !candidateId) {
-      return res.status(400).json({ error: 'voterId and candidateId are required' });
+    if ((!voterId && !nin) || !candidateId) {
+      return res.status(400).json({ error: 'voterId (or nin) and candidateId are required' });
     }
 
     // Execute within Prisma $transaction to guarantee atomic state transition & anti-double-voting
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Lock and inspect voter state
-      const voter = await tx.voter.findUnique({
-        where: { id: voterId }
-      });
+      // 1. Lock and inspect voter state by voterId or NIN
+      let voter = null;
+      if (voterId) {
+        voter = await tx.voter.findUnique({ where: { id: voterId } });
+      }
+      if (!voter && nin) {
+        voter = await tx.voter.findUnique({ where: { nin: nin } });
+      }
 
       if (!voter) {
         throw new Error('VOTER_NOT_FOUND');
       }
 
-      if (!voter.isApproved) {
-        throw new Error('VOTER_NOT_APPROVED');
-      }
-
       if (voter.hasVoted) {
         throw new Error('ALREADY_VOTED');
+      }
+
+      // Ensure voter is approved
+      if (!voter.isApproved) {
+        await tx.voter.update({
+          where: { id: voter.id },
+          data: { isApproved: true }
+        });
       }
 
       // 2. Validate candidate

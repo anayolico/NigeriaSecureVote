@@ -29,9 +29,9 @@ const MOCK_RECEIPT = {
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
-  const [voter, setVoter] = useState(MOCK_VOTER);
-  const [token, setToken] = useState('SEC-K3PV-5S7Z-K9ZU-0IXG');
-  const [voteReceipt, setVoteReceipt] = useState(MOCK_RECEIPT);
+  const [voter, setVoter] = useState(null);
+  const [token, setToken] = useState(null);
+  const [voteReceipt, setVoteReceipt] = useState(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [isSunlightMode, setIsSunlightMode] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -67,18 +67,43 @@ export default function App() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-    // Auto-Sync Offline Votes on Network Reconnection
+    // Auto-Sync Offline Votes and Voter Registry on Network Reconnection / App Visibility
     const handleOnlineStatus = () => {
-      console.log('[PWA Network Status] Device is online! Flushing offline vote queue...');
+      console.log('[PWA Network Status] Device is online! Flushing offline vote queue & syncing registry...');
       flushOfflineVotes();
+      syncRegisteredVoters();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        console.log('[PWA Visibility] App brought to foreground. Checking offline queue...');
+        flushOfflineVotes();
+        syncRegisteredVoters();
+      }
     };
 
     window.addEventListener('online', handleOnlineStatus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Initial sync & queue check
     checkOfflineQueue();
+    if (navigator.onLine) {
+      flushOfflineVotes();
+      syncRegisteredVoters();
+    }
+
+    // Periodic 5-second background sync interval
+    const syncInterval = setInterval(() => {
+      if (navigator.onLine) {
+        flushOfflineVotes();
+      }
+    }, 5000);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('online', handleOnlineStatus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearInterval(syncInterval);
     };
   }, []);
 
@@ -94,6 +119,22 @@ export default function App() {
       setIsInstallable(false);
     }
     setDeferredPrompt(null);
+  };
+
+  const syncRegisteredVoters = async () => {
+    if (!navigator.onLine) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/voter/all-registered`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.voters) {
+          localStorage.setItem('cached_voters', JSON.stringify(data.voters));
+          console.log(`[PWA Voter Sync] Synced ${data.voters.length} registered voter(s) to offline storage.`);
+        }
+      }
+    } catch (err) {
+      console.warn('[PWA Voter Sync Warning] Could not fetch voters for offline cache:', err.message);
+    }
   };
 
   const checkOfflineQueue = () => {
@@ -112,26 +153,54 @@ export default function App() {
 
       console.log(`[PWA Auto-Sync] Attempting to sync ${queue.length} offline vote(s)...`);
       const remainingQueue = [];
+      let syncedAny = false;
 
       for (const item of queue) {
         try {
           const res = await fetch(`${API_BASE_URL}/api/voter/vote`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ voterId: item.voterId, candidateId: item.candidateId })
+            body: JSON.stringify({
+              voterId: item.voterId,
+              nin: item.nin,
+              candidateId: item.candidateId
+            })
           });
-          if (res.ok) {
-            console.log(`[PWA Auto-Sync SUCCESS] Synced vote for voter: ${item.voterId}`);
+          const resData = await res.json().catch(() => ({}));
+          
+          if (res.ok || res.status === 409) { // 409 means already voted on server
+            console.log(`[PWA Auto-Sync SUCCESS] Synced vote for voter NIN: ${item.nin || item.voterId}`);
+            syncedAny = true;
+
+            // Mark voter as hasVoted: true in local cached_voters
+            try {
+              const cached = JSON.parse(localStorage.getItem('cached_voters') || '[]');
+              const updatedCache = cached.map(v => {
+                if ((item.nin && v.nin === item.nin) || (item.voterId && v.id === item.voterId)) {
+                  return { ...v, hasVoted: true };
+                }
+                return v;
+              });
+              localStorage.setItem('cached_voters', JSON.stringify(updatedCache));
+            } catch (cacheErr) {
+              console.error('Error updating local cached voters on sync:', cacheErr);
+            }
           } else {
+            console.warn(`[PWA Auto-Sync Warning] Vote sync returned status ${res.status}: ${resData.error || 'Failed'}`);
             remainingQueue.push(item);
           }
         } catch (err) {
+          console.warn(`[PWA Auto-Sync Warning] Server unreachable during sync: ${err.message}`);
           remainingQueue.push(item);
         }
       }
 
       localStorage.setItem('offline_vote_queue', JSON.stringify(remainingQueue));
       setOfflineVotesCount(remainingQueue.length);
+
+      if (syncedAny) {
+        syncRegisteredVoters();
+      }
     } catch (e) {
       console.error('Error syncing offline votes:', e);
     }
@@ -187,10 +256,19 @@ export default function App() {
         );
       case '/card':
       case '/voter-card':
+        if (!voter) {
+          return (
+            <VoterLookupModal
+              onVoterFound={handleVoterFoundInLookup}
+              onBack={() => navigateTo('/')}
+              isSunlightMode={isSunlightMode}
+            />
+          );
+        }
         return (
           <VoterIdCard
-            voter={voter || MOCK_VOTER}
-            token={token}
+            voter={voter}
+            token={token || voter.token}
             onReturnHome={() => navigateTo('/')}
             isSunlightMode={isSunlightMode}
           />
@@ -204,9 +282,18 @@ export default function App() {
           />
         );
       case '/ballot':
+        if (!voter) {
+          return (
+            <VoterLookupModal
+              onVoterFound={handleVoterFoundInLookup}
+              onBack={() => navigateTo('/')}
+              isSunlightMode={isSunlightMode}
+            />
+          );
+        }
         return (
           <VotingBallot
-            voter={voter || MOCK_VOTER}
+            voter={voter}
             onVoteSuccess={handleVoteSuccess}
             onBack={() => navigateTo('/')}
             isSunlightMode={isSunlightMode}
