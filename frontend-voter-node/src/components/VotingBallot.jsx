@@ -54,39 +54,23 @@ export default function VotingBallot({ voter, onVoteSuccess, onBack, isSunlightM
     setVoting(true);
     setError(null);
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/voter/vote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          voterId: voter.id,
-          candidateId: selectedCandidate.id
-        })
-      });
-
-      const data = await res.json();
-      setVoting(false);
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit vote');
-      }
-
-      onVoteSuccess(data);
-    } catch (err) {
-      console.warn('[Offline Mode Warning] Network request failed. Storing vote in offline queue:', err.message);
-      
-      // Store in offline local storage queue
+    // Explicit Offline Queueing Helper
+    const processOfflineVote = () => {
       try {
         const queue = JSON.parse(localStorage.getItem('offline_vote_queue') || '[]');
-        queue.push({
-          voterId: voter.id,
-          nin: voter.nin,
-          candidateId: selectedCandidate.id,
-          timestamp: new Date().toISOString()
-        });
-        localStorage.setItem('offline_vote_queue', JSON.stringify(queue));
+        const exists = queue.some(item => (item.nin && item.nin === voter.nin) || (item.voterId && item.voterId === voter.id));
+        if (!exists) {
+          queue.push({
+            voterId: voter.id,
+            nin: voter.nin,
+            candidateId: selectedCandidate.id,
+            timestamp: new Date().toISOString()
+          });
+          localStorage.setItem('offline_vote_queue', JSON.stringify(queue));
+          console.log('[PWA Offline Queue] Stored vote payload in offline queue:', queue);
+        }
 
-        // Immediately update voter's hasVoted status in local cached_voters
+        // Update local cached_voters
         const cached = JSON.parse(localStorage.getItem('cached_voters') || '[]');
         const updatedCache = cached.map(v => {
           if ((voter.nin && v.nin === voter.nin) || (voter.id && v.id === voter.id)) {
@@ -101,7 +85,6 @@ export default function VotingBallot({ voter, onVoteSuccess, onBack, isSunlightM
 
       setVoting(false);
 
-      // Issued offline receipt
       onVoteSuccess({
         success: true,
         offline: true,
@@ -109,6 +92,41 @@ export default function VotingBallot({ voter, onVoteSuccess, onBack, isSunlightM
         voteId: `OFFLINE-REC-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
         candidate: selectedCandidate.name
       });
+    };
+
+    // If browser is offline, store in queue immediately without attempting network fetch
+    if (!navigator.onLine) {
+      console.log('[PWA Offline Mode] Browser is offline. Storing vote directly in offline queue.');
+      processOfflineVote();
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/voter/vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          voterId: voter.id,
+          candidateId: selectedCandidate.id
+        })
+      });
+
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (e) {}
+
+      setVoting(false);
+
+      if (!res.ok || data.offline || data.error === 'OFFLINE_MODE') {
+        console.warn('[Offline Mode Warning] Response indicates offline/failed. Queueing vote locally.');
+        processOfflineVote();
+        return;
+      }
+
+      onVoteSuccess(data);
+    } catch (err) {
+      console.warn('[Offline Mode Warning] Fetch threw error. Queueing vote locally:', err.message);
+      processOfflineVote();
     }
   };
 

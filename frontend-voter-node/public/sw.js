@@ -29,7 +29,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // 1. Network-first strategy for API requests
+  // Let POST requests bypass Service Worker so offline voting queue detection is 100% accurate
+  if (event.request.method === 'POST') {
+    return;
+  }
+
+  // 1. Network-first strategy for GET API requests
   if (event.request.url.includes('/api/')) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -37,9 +42,9 @@ self.addEventListener('fetch', (event) => {
           JSON.stringify({ 
             error: 'OFFLINE_MODE', 
             offline: true,
-            message: 'You are currently offline. Vote will be queued securely in local storage.' 
+            message: 'You are currently offline.' 
           }),
-          { headers: { 'Content-Type': 'application/json' } }
+          { status: 503, headers: { 'Content-Type': 'application/json' } }
         );
       })
     );
