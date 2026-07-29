@@ -57,23 +57,58 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
   const isPhoneValid = /^\d{10,11}$/.test(phoneNumber.trim());
   const isPhoneInvalid = phoneNumber.length > 0 && !isPhoneValid;
 
+  // Helper to compress uploaded images via HTML5 Canvas (reduces 8MB photos down to ~20KB)
+  const compressImage = (file, maxWidth = 350, maxHeight = 350, quality = 0.75) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target.result;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+          } else {
+            if (height > maxHeight) {
+              width = Math.round((width * maxHeight) / height);
+              height = maxHeight;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(event.target.result);
+      };
+      reader.onerror = () => resolve(null);
+    });
+  };
+
   // Handle Image File Upload (Gallery / Camera)
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Selected image is too large. Please upload a photo under 5MB.');
-      return;
-    }
-
     setError(null);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPhotoUrl(reader.result);
-      setPhotoPreview(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressedDataUrl = await compressImage(file);
+      if (compressedDataUrl) {
+        setPhotoUrl(compressedDataUrl);
+        setPhotoPreview(compressedDataUrl);
+      }
+    } catch (err) {
+      console.warn('Image compression fallback:', err);
+    }
   };
 
   // Step 1 Validation -> Proceed to Step 2
@@ -161,10 +196,16 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
         })
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (jsonErr) {
+        throw new Error(`Server status ${response.status}: Registration response could not be parsed.`);
+      }
 
       if (!response.ok) {
-        throw new Error(data.error || 'Voter card registration could not be completed. Please try again.');
+        throw new Error(data.error || `Registration failed with status ${response.status}`);
       }
 
       // Save newly registered voter to local offline cached_voters list

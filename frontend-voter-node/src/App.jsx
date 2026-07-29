@@ -452,6 +452,22 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Offline Votes Pending Sync Banner */}
+        {offlineVotesCount > 0 && (
+          <div className="mt-3 p-2.5 px-4 rounded-2xl bg-amber-500/15 border-2 border-amber-500/40 text-amber-900 dark:text-amber-300 flex items-center justify-between gap-2 text-xs font-bold animate-pulse shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+              <span>Offline Queue: <span className="font-mono font-black text-amber-600 dark:text-amber-400">{offlineVotesCount}</span> vote(s) pending database sync</span>
+            </div>
+            <button
+              onClick={flushOfflineVotes}
+              className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-[11px] font-black uppercase tracking-wider transition cursor-pointer shrink-0 shadow-xs"
+            >
+              Sync Now ⚡
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Main Content View Container */}
