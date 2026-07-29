@@ -272,19 +272,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   required
                   className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
                     isFirstNameInvalid
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                       : isFirstNameValid
-                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                      : isSunlightMode
-                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                      ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                      : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
                 {isFirstNameValid && (
-                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
                 )}
                 {isFirstNameInvalid && (
-                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                  <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
                 )}
               </div>
               {isFirstNameInvalid && (
@@ -308,19 +306,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   required
                   className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
                     isLastNameInvalid
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                       : isLastNameValid
-                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                      : isSunlightMode
-                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                      ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                      : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
                 {isLastNameValid && (
-                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
                 )}
                 {isLastNameInvalid && (
-                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                  <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
                 )}
               </div>
               {isLastNameInvalid && (
@@ -408,19 +404,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                 required
                 className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
                   isAddressInvalid
-                    ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                    ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                     : isAddressValid
-                    ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                    : isSunlightMode
-                    ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                    : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                    ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                    : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                 }`}
               />
               {isAddressValid && (
-                <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
               )}
               {isAddressInvalid && (
-                <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
               )}
             </div>
             {isAddressInvalid && (
@@ -465,19 +459,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   required
                   className={`w-full px-4 py-3 rounded-xl text-sm font-bold border-2 transition focus:outline-none pr-10 ${
                     isLgaInvalid
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                       : isLgaValid
-                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                      : isSunlightMode
-                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                      ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                      : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
                 {isLgaValid && (
-                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
                 )}
                 {isLgaInvalid && (
-                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                  <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
                 )}
               </div>
               {isLgaInvalid && (
@@ -575,19 +567,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   required
                   className={`w-full px-4 py-3 rounded-xl text-center tracking-widest font-mono text-base font-bold border-2 transition focus:outline-none pr-10 ${
                     isNinInvalid
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                       : isNinValid
-                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                      : isSunlightMode
-                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                      ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                      : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
                 {isNinValid && (
-                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
                 )}
                 {isNinInvalid && (
-                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                  <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
                 )}
               </div>
               {isNinInvalid && (
@@ -612,19 +602,17 @@ export default function RegistrationForm({ onRegistered, onBack, isSunlightMode 
                   required
                   className={`w-full px-4 py-3 rounded-xl text-center tracking-wider font-mono text-sm font-bold border-2 transition focus:outline-none pr-10 ${
                     isPhoneInvalid
-                      ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                      ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                       : isPhoneValid
-                      ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
-                      : isSunlightMode
-                      ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white'
-                      : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
+                      ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
+                      : isSunlightMode ? 'bg-slate-50 border-slate-300 text-slate-900 focus:border-emerald-600 focus:bg-white' : 'bg-slate-950 border-slate-700 text-white focus:border-emerald-400'
                   }`}
                 />
                 {isPhoneValid && (
-                  <Check className="w-4 h-4 text-emerald-500 absolute right-3 top-3.5" />
+                  <Check className="w-4 h-4 text-emerald-600 absolute right-3 top-3.5 font-bold" />
                 )}
                 {isPhoneInvalid && (
-                  <X className="w-4 h-4 text-rose-500 absolute right-3 top-3.5" />
+                  <X className="w-4 h-4 text-rose-600 absolute right-3 top-3.5 font-bold" />
                 )}
               </div>
               {isPhoneInvalid && (

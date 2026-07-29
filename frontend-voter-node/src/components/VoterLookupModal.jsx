@@ -142,9 +142,9 @@ export default function VoterLookupModal({ onVoterFound, onBack, isSunlightMode 
                 required
                 className={`w-full px-5 py-4 rounded-2xl text-center tracking-wider font-mono text-base font-bold transition border-2 focus:outline-none pr-12 ${
                   identifier.trim().length > 0 && identifier.trim().length < 6
-                    ? 'bg-rose-500/10 border-rose-500 text-rose-600 focus:border-rose-600 animate-shake'
+                    ? isSunlightMode ? 'bg-rose-50 border-rose-500 text-rose-900 focus:border-rose-600 animate-shake' : 'bg-rose-950/80 border-rose-500 text-rose-100 focus:border-rose-400 animate-shake'
                     : identifier.trim().length >= 6
-                    ? 'bg-emerald-500/10 border-emerald-500 text-slate-900 dark:text-white focus:border-emerald-600'
+                    ? isSunlightMode ? 'bg-emerald-50 border-emerald-600 text-emerald-950 font-black focus:border-emerald-700' : 'bg-emerald-950/80 border-emerald-500 text-emerald-100 font-black focus:border-emerald-400'
                     : isSunlightMode
                     ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400 focus:border-cyan-600 focus:bg-white shadow-inner'
                     : 'bg-slate-950 border-slate-700 text-white placeholder-slate-600 focus:border-cyan-400'
