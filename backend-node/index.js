@@ -193,6 +193,7 @@ app.post('/api/voter/register', async (req, res) => {
     const randomVIN = 'VIN-' + Math.floor(100000 + Math.random() * 900000);
 
     const cleanEmail = (email && typeof email === 'string' && email.trim().length > 0) ? email.trim() : null;
+    const cleanPhone = (phoneNumber && typeof phoneNumber === 'string' && phoneNumber.trim().length > 0) ? phoneNumber.trim() : null;
     const formattedFullName = fullName
       .trim()
       .toLowerCase()
