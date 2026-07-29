@@ -1,4 +1,4 @@
-const CACHE_NAME = 'securevote-pwa-v3';
+const CACHE_NAME = 'securevote-pwa-v4-force';
 const ASSETS = [
   '/',
   '/index.html',
