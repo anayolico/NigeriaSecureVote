@@ -41,6 +41,14 @@ export default function LeaderboardChart({ candidates = [], isSunlightMode, sele
     return c;
   });
 
+  const getVotes = (c) => (c.votes !== undefined ? c.votes : (c.voteCount || 0));
+  const maxVotes = processedCandidates.length > 0
+    ? Math.max(...processedCandidates.map(getVotes))
+    : 0;
+  const topCandidatesCount = maxVotes > 0
+    ? processedCandidates.filter(c => getVotes(c) === maxVotes).length
+    : 0;
+
   const chartData = processedCandidates.map((c, idx) => {
     let partyAbbr = c.party ? c.party.split(' ')[0] : `Party ${idx + 1}`;
     if (c.name && c.name.toLowerCase().includes('peter obi')) {
@@ -50,7 +58,7 @@ export default function LeaderboardChart({ candidates = [], isSunlightMode, sele
     return {
       name: partyAbbr,
       fullName: c.name,
-      votes: c.votes !== undefined ? c.votes : (c.voteCount || 0),
+      votes: getVotes(c),
       percentage: c.percentage || 0
     };
   });
@@ -126,35 +134,46 @@ export default function LeaderboardChart({ candidates = [], isSunlightMode, sele
           </div>
 
           <div className="space-y-6">
-            {processedCandidates.map((cand, idx) => (
-              <div key={cand.id || idx} className="space-y-2.5">
-                <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3 text-sm">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    {/* Candidate Photo Avatar - Larger & Clearer */}
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-emerald-500/50 shadow-md shrink-0 bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={getCandidatePhoto(cand.name, cand.logoUrl)}
-                        alt={cand.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
+            {processedCandidates.map((cand, idx) => {
+              const candVotes = getVotes(cand);
+              const isTopCandidate = maxVotes > 0 && candVotes === maxVotes;
+              const isSoleLeader = isTopCandidate && topCandidatesCount === 1;
+              const isTiedForLead = isTopCandidate && topCandidatesCount > 1;
 
-                    <div className="min-w-0 flex-1">
-                      <div className="font-black text-sm sm:text-base md:text-lg flex items-center flex-wrap gap-1.5">
-                        <span className="truncate">{cand.name}</span>
-                        {idx === 0 && (
-                          <span className="text-[10px] sm:text-xs bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 shadow-sm">
-                            {activeState === 'All Nigeria' ? 'NATIONAL LEADER' : `${activeState.toUpperCase()} LEADER`}
-                          </span>
-                        )}
+              return (
+                <div key={cand.id || idx} className="space-y-2.5">
+                  <div className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-3 text-sm">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {/* Candidate Photo Avatar - Larger & Clearer */}
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-emerald-500/50 shadow-md shrink-0 bg-slate-100 dark:bg-slate-800">
+                        <img
+                          src={getCandidatePhoto(cand.name, cand.logoUrl)}
+                          alt={cand.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <span className={`text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-md inline-block mt-0.5 border max-w-full truncate ${
-                        isSunlightMode ? 'bg-slate-100 border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-white'
-                      }`}>
-                        {cand.party}
-                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="font-black text-sm sm:text-base md:text-lg flex items-center flex-wrap gap-1.5">
+                          <span className="truncate">{cand.name}</span>
+                          {isSoleLeader && (
+                            <span className="text-[10px] sm:text-xs bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 shadow-sm">
+                              {activeState === 'All Nigeria' ? 'NATIONAL LEADER' : `${activeState.toUpperCase()} LEADER`}
+                            </span>
+                          )}
+                          {isTiedForLead && (
+                            <span className="text-[10px] sm:text-xs bg-sky-500 text-white px-2.5 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 shadow-sm">
+                              {activeState === 'All Nigeria' ? 'TIED FOR LEAD' : `TIED FOR ${activeState.toUpperCase()} LEAD`}
+                            </span>
+                          )}
+                        </div>
+                        <span className={`text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-md inline-block mt-0.5 border max-w-full truncate ${
+                          isSunlightMode ? 'bg-slate-100 border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-white'
+                        }`}>
+                          {cand.party}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
                   <div className="text-right font-mono shrink-0 ml-auto flex items-center gap-2">
                     <span className="text-xl sm:text-2xl font-black">{ (cand.votes !== undefined ? cand.votes : cand.voteCount || 0).toLocaleString() }</span>
@@ -181,7 +200,8 @@ export default function LeaderboardChart({ candidates = [], isSunlightMode, sele
                   />
                 </div>
               </div>
-            ))}
+            );
+          })}
 
             {processedCandidates.length === 0 && (
               <p className="text-center text-sm text-slate-500 py-10">No votes recorded yet for {activeState}.</p>

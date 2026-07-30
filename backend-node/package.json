@@ -4,8 +4,8 @@
   "description": "Nigeria SecureVote Node.js Express Ingestion Engine",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js",
+    "start": "node init && node index.js",
+    "dev": "node init && nodemon index.js",
     "prisma:push": "prisma db push",
     "prisma:seed": "node prisma/seed.js",
     "db:reset": "node reset-db.js"
